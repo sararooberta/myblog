@@ -1,0 +1,68 @@
+---
+title: "Atividade 3"
+author: "Sara Melo"
+date: "2025-11-23"
+image: "linear.png"
+categories: [python, regressao, linear, matematica]
+jupyter: python3
+---
+
+Nesta atividade, eu utilizei regressão linear para relacionar os anos de estudo com o salário, aplicando a fórmula matemática da reta e exibindo os resultados em um gráfico interativo.
+
+O código já estará com comentários para funcionar.
+
+```{python}
+import numpy as np
+import pandas as pd
+import plotly.express as px
+
+# 1. Leitura dos arquivos X e Y
+# Aqui são carregados os valores de entrada (anos de estudo) e saída (salário)
+valores_x = np.loadtxt("X.txt")
+valores_y = np.loadtxt("Y.txt")
+
+# Garantir formato coluna
+X = valores_x.reshape(-1, 1)
+y = valores_y.reshape(-1, 1)
+
+# 2. Montagem da matriz X com coluna de 1s
+# Fórmula da regressão linear: β = (XᵀX)⁻¹ Xᵀ y
+X_design = np.column_stack((np.ones(len(X)), X))
+beta = np.linalg.inv(X_design.T @ X_design) @ (X_design.T @ y)
+
+a = float(beta[0])   # intercepto
+b = float(beta[1])   # inclinação
+
+print("Coeficientes encontrados:")
+print("a (intercepto) =", a)
+print("b (inclinação) =", b)
+
+# 3. Criar dataframe para o gráfico
+# Inclui os pontos originais e a reta estimada
+df = pd.DataFrame({
+    "x": valores_x,
+    "y": valores_y,
+    "reta_estimada": a + b * valores_x
+})
+
+# 4. Gráfico Interativo com Plotly
+# Mostra os pontos e adiciona a linha da regressão
+fig = px.scatter(
+    df,
+    x="x",
+    y="y",
+    title="Regressão Linear — Anos de Estudo x Salário",
+    labels={"x": "Anos de estudo", "y": "Salário"},
+)
+
+fig.add_traces(
+    px.line(
+        df,
+        x="x",
+        y="reta_estimada"
+    ).data
+)
+
+# Exibir no Quarto/GitHub Pages
+fig.show()
+```

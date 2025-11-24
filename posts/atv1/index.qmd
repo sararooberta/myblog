@@ -1,0 +1,63 @@
+---
+title: "Atividade 1"
+author: "Sara Melo"
+date: "2025-11-23"
+categories: [python, code, dolar]
+image: "dolar1.jpg.webp"
+jupyter: python3
+---
+
+Para esta atividade, será possível ver a cotação do dólar referente ao mês e ano escolhido.
+
+O código já estará com comentários para funcionar.
+
+```{python}
+import requests
+import pandas as pd
+import plotly.express as px
+import calendar
+from datetime import datetime
+
+def cotacao_dolar_periodo(mes_ano: str):
+    # 1. Converter string "MMYYYY" em datas inicial e final
+    first_date = datetime.strptime(mes_ano, "%m%Y")
+    last_day = calendar.monthrange(first_date.year, first_date.month)[1]
+    last_date = first_date.replace(day=last_day)
+
+    # Formatar datas para API
+    data_inicial = first_date.strftime("%m-%d-%Y")
+    data_final = last_date.strftime("%m-%d-%Y")
+
+    # 2. Consultar API PTAX
+    url = (
+        f"https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/"
+        f"CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?"
+        f"@dataInicial='{data_inicial}'&@dataFinalCotacao='{data_final}'&$top=1000&$format=json"
+    )
+    response = requests.get(url)
+    data = response.json()["value"]
+
+    # 3. Organizar dados em tabela diária
+    df = pd.DataFrame(data)
+    df["dataHoraCotacao"] = pd.to_datetime(df["dataHoraCotacao"])
+    df["data"] = df["dataHoraCotacao"].dt.date
+    df = df.sort_values("data")
+
+    all_days = pd.date_range(start=first_date, end=last_date, freq="D")
+    df_daily = pd.DataFrame({"data": all_days.date})
+    df_daily = df_daily.merge(df[["data", "cotacaoCompra"]], on="data", how="left")
+    df_daily["cotacaoCompra"] = pd.to_numeric(df_daily["cotacaoCompra"], errors="coerce")
+    df_daily["cotacaoCompra"].fillna(method="ffill", inplace=True)
+
+    # 4. Plotar gráfico
+    fig = px.line(df_daily, x="data", y="cotacaoCompra",
+                  title=f"Cotação do Dólar - {mes_ano}",
+                  labels={"data": "Data", "cotacaoCompra": "Cotação (R$)"})
+    fig.show()
+```
+
+Aqui é possível rodar atraves de mês e ano
+
+```{python}
+cotacao_dolar_periodo("012014")
+```

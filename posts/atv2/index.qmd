@@ -1,0 +1,94 @@
+---
+title: "Atividade 2"
+author: "Sara Melo"
+date: "2025-11-23"
+categories: [python, code, onibus, linha]
+image: "onibus.png"
+jupyter: python3
+---
+
+Nesta atividade, eu utilizei a API Olho Vivo da SPTrans para gerar um mapa interativo mostrando o trajeto de uma linha de ônibus, suas paradas e a posição dos veículos em tempo real.
+
+O código já estará com comentários para funcionar.
+
+```{python}
+import requests
+import folium
+import json
+
+# 1. Configurações iniciais: importação de bibliotecas, definição do token e da linha
+TOKEN = "d1a401756017d338d7952e806dbba6d718d09c130a6261fd2b25bc2bb5b5a079" 
+linha_codigo = "709EX1"
+
+# 2. Autenticação na API Olho Vivo
+session = requests.Session()
+url_auth = f"http://api.olhovivo.sptrans.com.br/v2.1/Login/Autenticar?token={TOKEN}"
+auth_response = session.post(url_auth)
+
+if auth_response.status_code == 200 and auth_response.json() is True:
+    print("Autenticação realizada com sucesso!")
+else:
+    print("Erro na autenticação. Verifique seu token.")
+
+# 3. Buscar paradas da linha
+url_paradas = f"http://api.olhovivo.sptrans.com.br/v2.1/ParadaLinha?codigoLinha={linha_codigo}"
+paradas = session.get(url_paradas).json()
+if isinstance(paradas, str):
+    paradas = json.loads(paradas)
+elif isinstance(paradas, dict) and "value" in paradas:
+    paradas = paradas["value"]
+
+# 4. Consultar posições em tempo real dos ônibus
+url_posicao = f"http://api.olhovivo.sptrans.com.br/v2.1/Posicao?codigoLinha={linha_codigo}"
+posicoes = session.get(url_posicao).json()
+if isinstance(posicoes, str):
+    posicoes = json.loads(posicoes)
+elif isinstance(posicoes, dict) and "value" in posicoes:
+    posicoes = posicoes["value"]
+
+# 5. Buscar trajeto da linha
+url_trajeto = f"http://api.olhovivo.sptrans.com.br/v2.1/Linha/Trajeto?codigoLinha={linha_codigo}"
+trajeto = session.get(url_trajeto).json()
+if isinstance(trajeto, str):
+    trajeto = json.loads(trajeto)
+elif isinstance(trajeto, dict) and "value" in trajeto:
+    trajeto = trajeto["value"]
+
+# Extrair coordenadas do trajeto
+trajeto_coords = []
+if isinstance(trajeto, list):
+    for p in trajeto:
+        if isinstance(p, dict) and "Latitude" in p and "Longitude" in p:
+            trajeto_coords.append([p["Latitude"], p["Longitude"]])
+
+# 6. Construção do mapa com Folium
+mapa = folium.Map(location=[-23.55, -46.63], zoom_start=12)
+
+# Adicionar trajeto da linha (linha verde)
+if trajeto_coords:
+    folium.PolyLine(trajeto_coords, color="green", weight=4, opacity=0.6,
+                    tooltip="Trajeto da linha").add_to(mapa)
+
+# Adicionar pins das paradas (azul)
+if isinstance(paradas, list):
+    for p in paradas:
+        if "Latitude" in p and "Longitude" in p:
+            folium.Marker(
+                location=[p["Latitude"], p["Longitude"]],
+                popup=f"Parada: {p.get('Denominacao', 'Sem nome')}",
+                icon=folium.Icon(color="blue", icon="info-sign")
+            ).add_to(mapa)
+
+# Adicionar pins dos ônibus em tempo real (vermelho)
+if isinstance(posicoes, dict) and "vs" in posicoes:
+    for v in posicoes["vs"]:
+        folium.Marker(
+            location=[v["py"], v["px"]],
+            popup=f"Ônibus prefixo: {v['p']}",
+            icon=folium.Icon(color="red", icon="bus", prefix="fa")
+        ).add_to(mapa)
+
+# 7. Exportar mapa em HTML
+mapa.save("mapa_onibus.html")
+print("Mapa gerado: abra o arquivo 'mapa_onibus.html' no navegador.")
+```

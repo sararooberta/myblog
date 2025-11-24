@@ -1,0 +1,16 @@
+---
+title: "About"
+image: profile.jpg
+about:
+  template: jolla
+  links:
+    - icon: linkedin
+      text: LinkedIn
+      href: www.linkedin.com/in/sara-melo-santos
+    - icon: github
+      text: Github
+      href: https://github.com/sararooberta
+
+---
+
+About this blog
